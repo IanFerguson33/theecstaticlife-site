@@ -21,6 +21,7 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:300 17px/1.65 Jost,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
 a{color:inherit}
 img{display:block;max-width:100%}
+[hidden]{display:none!important}
 
 header{position:fixed;inset:0 0 auto 0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px max(4vw,16px);color:#fff;transition:background .3s,color .3s}
 header.solid{background:color-mix(in srgb,var(--bg) 94%,transparent);color:var(--ink);backdrop-filter:blur(6px)}
@@ -200,7 +201,7 @@ footer a:hover{color:var(--ink)}
     let done=false;
     const finish=(ok,text)=>{
       if(done)return;done=true;clearTimeout(timer);btn.disabled=false;
-      if(ok){form.reset();form.hidden=true;thanks.hidden=false;thanks.focus();}
+      if(ok){form.reset();msg.textContent='';form.hidden=true;thanks.hidden=false;thanks.focus();}
       else{msg.textContent=text||'Something went wrong. Please try again, or write to ian@theecstaticlife.com.';}
     };
     window._show_thank_you=()=>finish(true);
