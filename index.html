@@ -53,6 +53,9 @@ button:hover{background:var(--accent)}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .fine{font-size:13px;color:var(--soft);margin-top:4px}
 .msg{font-size:15px;color:var(--ink);min-height:1.5em}
+.thanks{border-left:2px solid var(--accent);padding:6px 0 6px 22px;outline:none}
+.thanks h3{font-weight:400;font-size:22px;line-height:1.3;margin:0 0 10px}
+.thanks p{margin:0;color:var(--soft);font-size:16px}
 
 .hang{background:var(--wall)}
 .hang-in{max-width:1180px;margin:0 auto}
@@ -112,13 +115,14 @@ footer a:hover{color:var(--ink)}
       <h2>Follow the making of a first series</h2>
       <p>Join the studio list for works in progress, notes from the studio, and first access to original works before they are offered publicly.</p>
       <form id="signup" action="https://theecstaticlife.activehosted.com/proc.php" method="post" novalidate>
-        <input type="hidden" name="u" value="1">
+        <input type="hidden" name="u" value="6B0F264DEA511">
         <input type="hidden" name="f" value="1">
         <input type="hidden" name="s" value="">
         <input type="hidden" name="c" value="0">
         <input type="hidden" name="m" value="0">
         <input type="hidden" name="act" value="sub">
         <input type="hidden" name="v" value="2">
+        <input type="hidden" name="or" value="4209c803-5cbe-400a-bed7-0e21c090f5a3">
         <label for="fname">First name</label>
         <input id="fname" name="firstname" type="text" autocomplete="given-name">
         <label for="email">Email</label>
@@ -127,6 +131,10 @@ footer a:hover{color:var(--ink)}
         <div class="msg" id="msg" role="status" aria-live="polite"></div>
         <p class="fine">Occasional emails. Unsubscribe anytime. Your details are never shared.</p>
       </form>
+      <div class="thanks" id="thanks" tabindex="-1" hidden>
+        <h3>Thank you, you're on the list.</h3>
+        <p>One last step: check your inbox for an email from The Ecstatic Life and click the link to confirm your address. If it isn't there in a few minutes, look in your spam or promotions folder.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -181,19 +189,28 @@ footer a:hover{color:var(--ink)}
   const form=document.getElementById('signup'),msg=document.getElementById('msg'),email=document.getElementById('email');
   const live=/(^|\.)theecstaticlife\.com$|\.vercel\.app$/.test(location.hostname);
   const btn=form.querySelector('button[type=submit]');
+  const thanks=document.getElementById('thanks');
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     if(!email.value||!email.checkValidity()){msg.textContent='Please enter a valid email address.';email.focus();return;}
     if(!live){msg.textContent='Preview only. The form sends to your ActiveCampaign list once the site is live.';return;}
     btn.disabled=true;msg.textContent='Sending...';
-    try{
-      // ActiveCampaign form 1: subscribes to the list with double opt-in
-      await fetch(form.action,{method:'POST',mode:'no-cors',body:new FormData(form)});
-      form.reset();
-      msg.textContent='Thank you for joining The Ecstatic Life. Please check your inbox and click the confirmation link to confirm your email address.';
-    }catch(err){
-      msg.textContent='Something went wrong. Please try again, or write to ian@theecstaticlife.com.';
-    }finally{btn.disabled=false;}
+    // ActiveCampaign form 1 (double opt-in), sent the same way ActiveCampaign's own embed sends it
+    const qs=new URLSearchParams(new FormData(form)).toString()+'&jsonp=true';
+    let done=false;
+    const finish=(ok,text)=>{
+      if(done)return;done=true;clearTimeout(timer);btn.disabled=false;
+      if(ok){form.reset();form.hidden=true;thanks.hidden=false;thanks.focus();}
+      else{msg.textContent=text||'Something went wrong. Please try again, or write to ian@theecstaticlife.com.';}
+    };
+    window._show_thank_you=()=>finish(true);
+    window._show_error=(id,message)=>finish(false,message?String(message).replace(/<[^>]*>/g,''):'');
+    window._show_field_error=(id,field,message)=>finish(false,message?String(message).replace(/<[^>]*>/g,''):'');
+    const timer=setTimeout(()=>finish(false,'This is taking longer than usual. Please try again in a moment.'),12000);
+    const s=document.createElement('script');
+    s.src=form.action+'?'+qs;
+    s.onerror=()=>finish(false);
+    document.body.appendChild(s);
   });
 }
 </script>
